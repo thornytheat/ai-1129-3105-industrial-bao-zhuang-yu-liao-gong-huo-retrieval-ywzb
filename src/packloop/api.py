@@ -5,6 +5,7 @@ from fastapi import APIRouter,Body,FastAPI,HTTPException,Query
 from fastapi.responses import JSONResponse
 
 from .flow import replay,run_search,sample_case
+from .material_receipt.service import review_versions
 from .settings import TITLE, ROLE, FORM, SCENARIO, case_records, source_records
 from .blank_spec.contracts import RequestError
 from .blank_spec.service import FIELD_RULES,describe_request,parse
@@ -71,9 +72,37 @@ def evidence(key:str,stage:Stage=Stage.AUDIT):
 
 
 @router.get('/evaluate')
-def benchmark(cutoff:Annotated[int,Query(ge=1,le=30)]=5):
+def benchmark(cutoff:Annotated[int,Query(ge=1,le=30)]=5,
+              version:bool=False,
+              decision_at:Annotated[str|None,Query()]=None,
+              budget:Annotated[int|None,Query(ge=0)]=None,
+              invalid:Annotated[str|None,Query(description='上游失效批次，逗号分隔')]=None):
     forms=case_records()
-    return replay(forms,source_records(),cutoff=cutoff)
+    valid=None if invalid is None else {key.strip() for key in invalid.split(',') if key.strip()}
+    try:
+        return replay(forms,source_records(),cutoff=cutoff,decision_at=decision_at,budget=budget,version=version,valid=valid)
+    except ValueError as error:
+        raise HTTPException(422,str(error)) from None
+
+
+Annotation=Annotated[list[dict],Body(description='带 id、grade、received_at 的标注记录')]
+
+
+@router.post('/version_review')
+def version_gate(annotations:Annotation=[],decision_at:Annotated[str|None,Query()]=None,
+                 cutoff:Annotated[int,Query(ge=1,le=30)]=5,budget:Annotated[int|None,Query(ge=0)]=None,
+                 invalid:Annotated[str|None,Query(description='上游失效批次，逗号分隔')]=None):
+    """换版结论：未标批次评分不影响生产版胜出才准换。
+
+    ``annotations`` 中晚于 ``decision_at`` 的到达只做审计，不回写当班结论；
+    上游失效的批次在两版中都不计名次和正例。
+    """
+    valid=None if invalid is None else {key.strip() for key in invalid.split(',') if key.strip()}
+    try:
+        return review_versions(case_records(),source_records(),cutoff,annotations=annotations,
+                               decision_at=decision_at,valid=valid,budget=budget)
+    except ValueError as error:
+        raise HTTPException(422,str(error)) from None
 
 
 app.include_router(router)

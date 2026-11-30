@@ -18,6 +18,7 @@ docker compose exec -T app python -m packloop.cli search primary
 docker compose exec -T app python -m packloop.cli cases
 docker compose exec -T app python -m packloop.cli search exception
 docker compose exec -T app python -m packloop.cli evaluate --cutoff 5
+docker compose exec -T app python -m packloop.cli version --cutoff 5
 ```
 
 ## 输入和复核
@@ -25,6 +26,7 @@ docker compose exec -T app python -m packloop.cli evaluate --cutoff 5
 - 使用 `GET /api/v1/cases` 获取完整查询样例。将 `request` 对象发送到搜索接口，可修改业务条件进行复盘。
 - 若需使用新台账，将文件挂载到容器并执行 `python -m packloop.cli inspect 请求.json --ledger 台账.json`。
 - `results` 是放行且位于截位内的候选。`alternatives` 保留同一排序中的截位外项。`rejections` 带裁决理由和证据。
+- 换版结论见 `POST /api/v1/version_review` 或 `python -m packloop.cli version`：未标批次按区间计分、晚到标注只审计、上游失效两版同删，生产版在未标批次任意打分下仍胜出才 `switch_permitted`。
 - [字段及计算](docs/SPEC.md) · [模块与边界测试](docs/DEPTH.md)
 
 | 业务模块 | 查询入口 |

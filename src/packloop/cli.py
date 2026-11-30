@@ -4,6 +4,7 @@ import json
 import sys
 
 from .flow import replay,run_search,sample_case
+from .material_receipt.service import review_versions
 from .settings import TITLE,case_records,read_json,source_records
 from .blank_spec.contracts import RequestError
 
@@ -24,18 +25,36 @@ class Operation:
 
 LEDGER=('--ledger',{'help':'覆盖台账文件'})
 STAGE=('--stage',{'choices':STAGES,'default':'audit'})
+ANNOTATIONS=('--annotations',{'help':'带收到时间的标注记录 JSON 文件'})
+DECISION=('--decision-at',{'help':'当班结论文档时间，默认取各单据最晚 as_of'})
+BUDGET=('--budget',{'type':int,'help':'换班前可补标的余板批次数'})
+VALID=('--invalid',{'help':'上游已失效的批次标识，逗号分隔；两版都不计其名次和正例'})
+VERSION=('--version',{'action':'store_true','help':'附换版结论'})
 OPERATIONS=(Operation('cases','查看内置单据',()),
             Operation('search','查询示例单据',(('case',{'nargs':'?','default':'primary'}),LEDGER,STAGE)),
             Operation('inspect','核对请求文件',(('request',{}),LEDGER,STAGE)),
-            Operation('evaluate','复盘推荐排序',(LEDGER,('--cutoff',{'type':int,'default':5}))))
+            Operation('evaluate','复盘推荐排序',(LEDGER,('--cutoff',{'type':int,'default':5}),ANNOTATIONS,DECISION,BUDGET,VALID,VERSION)),
+            Operation('version','换版结论',(LEDGER,('--cutoff',{'type':int,'default':5}),ANNOTATIONS,DECISION,BUDGET,VALID)))
 
 
 def execute(options):
     if options.op=='cases':
         return [{k:v for k,v in doc.items() if k!='judgments'} for doc in case_records()]
     catalog=source_records(options.ledger)
+    annotations=None
+    if options.op in ('evaluate','version') and options.annotations:
+        annotations=read_json(options.annotations)
+        if not isinstance(annotations,list):
+            raise ValueError('标注记录应为条目列表')
+    valid=None
+    if options.op in ('evaluate','version') and options.invalid is not None:
+        valid={key.strip() for key in options.invalid.split(',') if key.strip()}
     if options.op=='evaluate':
-        return replay(case_records(),catalog,options.cutoff)
+        return replay(case_records(),catalog,options.cutoff,annotations=annotations,decision_at=options.decision_at,
+                      valid=valid,budget=options.budget,version=options.version)
+    if options.op=='version':
+        return review_versions(case_records(),catalog,options.cutoff,annotations=annotations,
+                               decision_at=options.decision_at,valid=valid,budget=options.budget)
     payload=sample_case(options.case)['request'] if options.op=='search' else read_json(options.request)
     return run_search(payload,catalog).stage(options.stage)
 

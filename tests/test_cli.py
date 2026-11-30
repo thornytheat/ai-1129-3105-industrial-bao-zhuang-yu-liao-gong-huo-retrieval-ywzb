@@ -24,6 +24,16 @@ def test_cli_evaluate(capsys):
     assert result['judged']==2
 
 
+def test_cli_version_reports_gate(capsys,tmp_path):
+    path=tmp_path/'annotations.json'
+    path.write_text(json.dumps([{'id':'S-8','grade':3,'received_at':'2026-11-29T18:00:00+08:00'}]),encoding='utf-8')
+    assert main(['version','--cutoff','5','--annotations',str(path),'--decision-at','2026-11-29T11:00:00+08:00','--budget','1'])==0
+    result=json.loads(capsys.readouterr().out)
+    assert result['switch_permitted'] is False
+    assert result['conclusion']=='维持现版'
+    assert result['late_annotations']
+
+
 def test_cli_custom_request_does_not_mutate_samples(capsys,tmp_path):
     import packloop.settings as settings
     payload=settings.case_records()[0]['request']; payload['top_k']=1
