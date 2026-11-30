@@ -1,0 +1,63 @@
+[
+  {
+    "key": "primary",
+    "label": "顺纹纸箱片",
+    "judgments": {
+      "S-2": 3,
+      "S-8": 2
+    },
+    "request": {
+      "text": "耐压 瓦楞 箱片",
+      "as_of": "2026-11-29T11:00:00+08:00",
+      "top_k": 5,
+      "criteria": {
+        "width": 190,
+        "height": 275,
+        "units": 64,
+        "grade": 4,
+        "aligned": true,
+        "deadline": 20
+      }
+    }
+  },
+  {
+    "key": "secondary",
+    "label": "允许换方向",
+    "judgments": {
+      "S-5": 3,
+      "S-2": 2,
+      "S-8": 2
+    },
+    "request": {
+      "text": "瓦楞 包装 纸板",
+      "as_of": "2026-11-29T11:00:00+08:00",
+      "top_k": 5,
+      "criteria": {
+        "width": 180,
+        "height": 315,
+        "units": 42,
+        "grade": 3,
+        "aligned": false,
+        "deadline": 20
+      }
+    }
+  },
+  {
+    "key": "exception",
+    "label": "大尺寸高耐压",
+    "judgments": {},
+    "request": {
+      "text": "瓦楞 加厚",
+      "as_of": "2026-11-29T11:00:00+08:00",
+      "top_k": 5,
+      "criteria": {
+        "width": 900,
+        "height": 1000,
+        "units": 40,
+        "grade": 9,
+        "aligned": true,
+        "deadline": 10
+      }
+    }
+  }
+]
